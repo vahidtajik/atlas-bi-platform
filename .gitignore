@@ -1,0 +1,29 @@
+# Local credentials and machine state
+.env
+.env.*
+!.env.example
+*.local.*
+*.user
+*.suo
+*.rsuser
+.vs/
+**/bin/
+**/obj/
+**/.pbi/localSettings.json
+**/.pbi/cache.abf
+.venv/
+__pycache__/
+*.pyc
+node_modules/
+# Local databases and extracts
+*.bak
+*.mdf
+*.ldf
+*.abf
+*.pbix
+*.ispac
+*.dtsx.user
+data/raw/
+data/private/
+logs/
+Thumbs.db
