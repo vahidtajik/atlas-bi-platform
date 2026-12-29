@@ -1,0 +1,9 @@
+**
+!bi/
+!bi/metrics.py
+!bi/ops_model.py
+!bi/ops_pages.py
+!bi/report.py
+!bi/locale_fa.json
+!tests/
+!tests/ops.py

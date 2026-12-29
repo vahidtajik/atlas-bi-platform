@@ -4,9 +4,13 @@ import shutil
 fa='--fa' in sys.argv
 lang='FA' if fa else 'EN'
 labels=json.loads(Path('bi/locale_fa.json').read_text(encoding='utf8')) if fa else {}
-live='--live' in sys.argv
-edition=lang+('-Live' if live else '')
-base=Path('bi/local')/edition
+ops='--ops' in sys.argv
+live=ops or '--live' in sys.argv
+edition=lang+('-Ops' if ops else '-Live' if live else '')
+base=(Path(sys.argv[sys.argv.index('--out')+1]) if '--out' in sys.argv else Path('bi/local'))/edition
+if ops:
+    from ops_pages import pages, translations
+    if fa:labels.update(translations)
 r=base/'Atlas.Report'
 d=r/'definition'
 def write(path,obj,schema=None):
@@ -18,7 +22,7 @@ sm=base/'Atlas.SemanticModel'
 if live:
     write(sm/'definition.pbism',dict(version='1.0',settings={}))
     write(sm/'modelReference.json',dict(version='2.0',connectionType='analysisServicesDatabaseLive',
-          connectionString=r'Data Source=localhost\SQL2022;Initial Catalog=AtlasProfit;Cube=Model',isMultiDimentional=False))
+          connectionString=r'Data Source=localhost\SQL2022;Initial Catalog='+('AtlasOps' if ops else 'AtlasProfit')+';Cube=Model',isMultiDimentional=False))
 elif '--cache' in sys.argv:
     # Copy a saved, refreshed PBIP model from the same build for local delivery.
     src=Path('bi/local/Import/Atlas.SemanticModel')
@@ -38,6 +42,7 @@ ver=dict(visual='1.8.91',report='2.0.91',page='1.3.91')
 write(r/'StaticResources/RegisteredResources/Atlas.json',dict(name='Atlas',dataColors=['#007565','#223E58','#CE6945','#65B5AD'],foreground='#142D42',background='#FFFFFF',tableAccent='#007565'))
 write(d/'report.json',dict(themeCollection=dict(baseTheme=dict(name='CY24SU06',reportVersionAtImport=ver,type='SharedResources'),customTheme=dict(name='Atlas.json',reportVersionAtImport=ver,type='RegisteredResources')),resourcePackages=[dict(name='RegisteredResources',type='RegisteredResources',items=[dict(name='Atlas.json',path='Atlas.json',type='CustomTheme')])]),'report/3.5.0')
 ids=['aa000000000000000001','aa000000000000000002']
+if ops:ids.extend(f'aa{i:018d}' for i in range(3,11))
 write(d/'pages/pages.json',dict(pageOrder=ids,activePageName=ids[0]),'pagesMetadata/1.0.0')
 def lit(v):return dict(expr=dict(Literal=dict(Value=v)))
 def string(x):return lit("'"+x+"'")
@@ -45,7 +50,7 @@ def color(x):return dict(solid=dict(color=string(x)))
 def prop(**kw):return [dict(properties=kw)]
 def field(x):
     t,k=x.split('.') if '.' in x else ('Sales',x)
-    return {'Measure' if t=='Sales' else 'Column':dict(Expression=dict(SourceRef=dict(Entity=t)),Property=k)}
+    return {'Measure' if '.' not in x else 'Column':dict(Expression=dict(SourceRef=dict(Entity=t)),Property=k)}
 def proj(x):
     p=dict(field=field(x),queryRef=x if '.' in x else 'Sales.'+x,nativeQueryRef=x.split('.')[-1])
     p['active']=True
@@ -64,6 +69,7 @@ def visual(typ,title,x,y,w,h,roles,sort=None,desc=False):
     if typ=='tableEx':
         cols=roles['Values']
         widths=[114,153,154,120,110,155,122,155,197] if len(cols)>4 else [265,120,120,116]
+        if ops and i>=2:widths=[340]+[945//(len(cols)-1)]*(len(cols)-1)
         opts['columnWidth']=[dict(properties=dict(value=lit(str(size)+'D')),selector=dict(metadata=proj(col)['queryRef'])) for col,size in zip(cols,widths)]
     query=dict(queryState={role:dict(projections=[proj(col) for col in cols]) for role,cols in roles.items()})
     if sort:query['sortDefinition']=dict(sort=[dict(field=field(sort),direction='Descending' if desc else 'Ascending')])
@@ -74,6 +80,20 @@ seq=0
 month='Calendar.MonthKey'
 for i,n in enumerate(ids):
     pg=d/'pages'/n
+    if i>=2:
+        title,filters,metrics,dim,series,detail,rank=pages[i-2]
+        caption=labels.get(title,title)
+        write(pg/'page.json',dict(name=n,displayName=f'{i+1:02}   '+caption,width=1360,height=810,displayOption='FitToPage',objects=dict(background=prop(color=color('#EFF4F7'),transparency=lit('0D')))),'page/2.0.0')
+        for j,col in enumerate(filters):
+            visual('slicer',col.split('.')[-1],20+445*j,14,430,86,dict(Values=[col]))
+        for j,k in enumerate(metrics):
+            visual('card',k,20+j*334,112,318,100,dict(Values=[k]))
+        trend=dim==month
+        visual('lineChart' if trend else 'clusteredBarChart',title,20,225,1320,280,
+               dict(Category=[dim],Y=series),dim if trend else series[0],not trend)
+        visual('tableEx','Stock snapshot' if i==7 else 'Selected period',20,518,1320,274,
+               dict(Values=detail),rank,True)
+        continue
     write(pg/'page.json',dict(name=n,displayName=labels.get(['01   Performance','02   Profit drivers'][i],['01   Performance','02   Profit drivers'][i]),width=1360,height=810,displayOption='FitToPage',objects=dict(background=prop(color=color('#EFF4F7'),transparency=lit('0D')))),'page/2.0.0')
     visual('card',['ATLAS    /    Sales performance     •     WWI sample','ATLAS    /    Profit drivers     •     WWI sample'][i],20,14,450,96,dict(Values=['Period']))
     for j,(label,col) in enumerate([('Month',month),('Product','Product.ProductName'),('Customer','Customer.CustomerName')]):
