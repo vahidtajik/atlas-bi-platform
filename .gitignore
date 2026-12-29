@@ -27,3 +27,7 @@ data/raw/
 data/private/
 logs/
 Thumbs.db
+
+etl/*.dtsx
+bi/local/
+**/.pbi/

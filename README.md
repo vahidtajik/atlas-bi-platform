@@ -1,56 +1,39 @@
-# Atlas BI | Wholesale sales and profitability
+# Atlas BI | Wholesale profitability
 
-[راهنمای فارسی](README.fa.md) · [Six-day plan](docs/sprint.md) · [Project log](docs/project_log.md)
+[فارسی](README.fa.md) · [Management brief](artifacts/Atlas.pdf) · [Customer report](artifacts/Customers.pdf) · [Build guide](docs/build.md) · [Evidence](docs/project_log.md)
 
-**Decision to support** — Sales grew, but gross profit fell. Which product groups explain the change, and what should the sales manager investigate first?
+**What drove the May 2016 profit increase, and which products need attention?** This portfolio project uses Microsoft's Wide World Importers sample. It covers 228,265 invoice lines, 70,510 invoices and 41 months. Figures are in source currency excluding tax.
 
-**Current release · interactive prototype only.** The example uses synthetic numbers. The warehouse, Microsoft BI reports and automated data pipeline are planned. No database or commercial license is required to explore the prototype.
+![May 2016 management dashboard](artifacts/page-1.png)
 
-## Run the demo
+## From growth to a decision
 
-Download or clone this folder, then open [Atlas-BI-01.html](prototypes/Atlas-BI-01.html) locally in a browser. GitHub displays the source file. Choose سود ناخالص (gross profit), then هدایا (gifts) in the product filter. Return to همهٔ گروه‌ها to see the total. The demo UI is in Persian.
+May sales rose 8.92% and gross profit grew 9.73% compared with April. The 92 additional invoices and a 3.78% increase in average invoice value both contributed to sales growth.
 
-## Sample results
+Gross profit changed by **+216,722.70**. Gains of 399,746.60 offset declines of 183,023.90 on 87 products. Investigate unit volume and availability for product 73 before discounting. For product 215, validate whether the demand increase is repeatable before raising inventory. Invoice data alone cannot establish cause.
 
-Amounts in thousands of USD, two fictional months.
+![Product contributions](artifacts/page-2.png)
 
-| Metric | Month 1 | Month 2 | Change |
-|---|---:|---:|---:|
-| Net sales | 100 | 120 | +20% |
-| Gross profit | 25 | 21 | −16% |
-| Gross margin | 25% | 17.5% | −7.5 percentage points |
-
-Gifts contributed −8 to the profit change, packaging +4 and office supplies 0. Check active buyers and units per buyer in gifts before changing prices. The example alone cannot identify the cause of the drop.
-
-## Target architecture
+## Architecture
 
 ~~~mermaid
 flowchart LR
-  A[WideWorldImporters OLTP] --> B[SSIS staging]
-  B --> C[SQL Server star schema]
-  C --> D[SSAS Tabular and DAX]
-  D --> E[Power BI live report]
-  C --> F[SSRS paginated report]
-  C --> G[Python checks]
-  H[Training targets CSV] --> I[Power Query M import exercise]
+  A[WWI OLTP] --> B[SSIS Execute SQL Task]
+  B --> C[Transactional stage and SQL star]
+  C --> D[Versioned build of snapshot model]
+  D --> E[SSAS Tabular]
+  D --> F[Power BI Import EN and FA]
+  G[Scenario CSV and M] --> D
+  C --> H[Customer RDL and local ReportViewer]
+  A --> I[pandas checks]
+  E --> I
+  C --> I
 ~~~
 
-## Data model and design decisions
+Each invoice line carries signed net sales and source line profit. The three dimensions filter sales in one direction. We use products because 133 products have multiple group memberships. A direct group join would duplicate facts. See the [schema](sql/01_star.sql), [DAX](bi/measures.dax), [KPI contract](docs/bi-001/kpi-dictionary.md) and [monthly controls](artifacts/months.csv).
 
-[Proposed ERD and grain](docs/erd_design.md) · [Data provenance](docs/data_source.md)
+The two screenshots above are renders of the management PDF. The interactive Desktop project is generated locally from [these definitions](bi/report.py). The original [Persian sandbox](prototypes/Atlas-BI-01.html) is a separate fictional exercise.
 
-Use one fact row per invoice line. Count invoices separately from lines. Calculate margin from summed amounts so that filtering and totals stay consistent. Verify credit signs against source records before choosing a transformation.
+## Operating limits
 
-## Quality and reproducibility
-
-With Node.js 20+ installed, run `node --test tests/prototype.test.cjs` from the repository root. Tests exercise the offline demo calculations with a simulated page. The future warehouse must pass duplicate, missing-key, rerun and reconciliation checks. See [acceptance criteria](docs/quality.md).
-
-## Project structure
-
-- [prototypes/](prototypes/) — offline interactive example
-- [docs/](docs/) — design, KPI worksheet, test plan and delivery log
-- [tests/](tests/) — local regression checks
-
-## Limitations and next steps
-
-The demo contains two fictional periods and cannot support forecasting or customer retention analysis. The next milestone is a validated KPI contract and an environment inventory. A data-backed release will include setup instructions, report screenshots and SQL comparisons when verified.
+The sample is frozen through May 2016. Import reports and the SSAS model share the same build inputs. Neither reads new source rows on its own. Direct live binding was unsuccessful. The RDL runs locally, with no SSRS server deployment. The 25% margin benchmark is hypothetical for April and May only. No credit notes occur in this release. Their behavior is covered by synthetic tests only.

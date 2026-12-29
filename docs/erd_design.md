@@ -1,4 +1,4 @@
-# طرح اولیهٔ مدل ستاره‌ای
+# مدل ستاره‌ای اطلس
 
 ~~~mermaid
 erDiagram
@@ -8,29 +8,30 @@ erDiagram
   FactInvoiceLine {
     int InvoiceLineID PK
     int InvoiceID
-    int DateKey FK
+    date DateKey FK
     int ProductKey FK
     int CustomerKey FK
     boolean IsCreditNote
+    int Quantity
     decimal NetSales
     decimal GrossProfit
   }
   DimDate {
-    int DateKey PK
-    date CalendarDate
+    date DateKey PK
+    string MonthKey
   }
   DimProduct {
     int ProductKey PK
-    int StockItemID
     string ProductName
   }
   DimCustomer {
     int CustomerKey PK
-    int CustomerID
     string CustomerName
   }
 ~~~
 
-هر ردیف جدول مرکزی یک ردیف فاکتور در یک مبدأ است. یکتایی InvoiceLineID فرضیه‌ای برای آزمون در BI-003 است. InvoiceID می‌تواند تکرار شود. تاریخ مبنا تاریخ فاکتور است. برای نسخهٔ اول مشخصات ابعاد با آخرین مقدار به‌روزرسانی می‌شود و تاریخچهٔ تغییر نام نگه داشته نمی‌شود.
+هر ردیف جدول مرکزی یک قلم فاکتور است. کلید کالا همان StockItemID و کلید مشتری همان CustomerID در مبدأ است. جدول روزها از اولین تا آخرین روز بارگذاری پیوسته است. آخرین نام کالا و مشتری نگهداری می‌شود. سود از LineProfit و مبلغ بدون مالیات از تفاوت ExtendedPrice و TaxAmount می‌آید. مبلغ‌ها از نوع decimal(19,2) هستند.
 
-مبلغ بدون مالیات و سود خط را با نمونهٔ مبدأ تطبیق بده. اگر اعتبار قبلاً منفی است، دوباره در منفی یک ضرب نکن. سود، فروش و بهای تمام‌شده را با دقت اعشاری ثابت نگه دار. درصد حاشیه در زمان گزارش محاسبه می‌شود. هدف ماهانه را به تک‌تک اقلام فاکتور وصل نکن.
+جدول هدف فرضی به فاکتور وصل نیست. سنجه بر اساس آخرین ماه انتخابی، هدف کل شرکت را جداگانه می‌خواند. جدول‌های موقت بارگذاری و دفتر اجرای AtlasRun جزو مدل گزارش نیستند.
+
+[ساخت و بارگذاری](../sql/01_star.sql) · [شناسنامه](data_source.md)

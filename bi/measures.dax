@@ -1,0 +1,32 @@
+MEASURE 'Sales'[Net Sales] = SUM(Sales[NetSales])
+
+MEASURE 'Sales'[Gross Profit] = SUM(Sales[GrossProfit])
+
+MEASURE 'Sales'[Margin] = IF([Net Sales]>0,DIVIDE([Gross Profit],[Net Sales]))
+
+MEASURE 'Sales'[Invoices] = CALCULATE(DISTINCTCOUNT(Sales[InvoiceID]),Sales[IsCreditNote]=FALSE())+0
+
+MEASURE 'Sales'[Mean Invoice] = DIVIDE(CALCULATE([Net Sales],Sales[IsCreditNote]=FALSE()),[Invoices])
+
+MEASURE 'Sales'[Period End] = EOMONTH(MAX('Calendar'[DateKey]),0)
+
+MEASURE 'Sales'[Sales Focus] = VAR d=[Period End] RETURN CALCULATE([Net Sales],FILTER(ALL('Calendar'),EOMONTH('Calendar'[DateKey],0)=d))
+
+MEASURE 'Sales'[Profit Focus] = VAR d=[Period End] RETURN CALCULATE([Gross Profit],FILTER(ALL('Calendar'),EOMONTH('Calendar'[DateKey],0)=d))
+
+MEASURE 'Sales'[Margin Focus] = IF([Sales Focus]>0,DIVIDE([Profit Focus],[Sales Focus]))
+
+MEASURE 'Sales'[Prior Sales] = VAR d=EOMONTH([Period End],-1) RETURN CALCULATE([Net Sales],FILTER(ALL('Calendar'),EOMONTH('Calendar'[DateKey],0)=d))
+
+MEASURE 'Sales'[Sales MoM] = IF([Prior Sales]>0,DIVIDE([Sales Focus]-[Prior Sales],[Prior Sales]))
+
+MEASURE 'Sales'[Profit Change] = VAR d=EOMONTH([Period End],-1)
+ VAR oldProfit=CALCULATE([Gross Profit],FILTER(ALL('Calendar'),EOMONTH('Calendar'[DateKey],0)=d))
+ RETURN IF(d>=MINX(ALL('Calendar'),'Calendar'[DateKey]),[Profit Focus]-oldProfit)
+
+MEASURE 'Sales'[Scenario Target] = VAR m=FORMAT([Period End],"yyyy-MM")
+ RETURN IF(NOT ISCROSSFILTERED(Product[ProductKey]) && NOT ISCROSSFILTERED(Customer[CustomerKey]),LOOKUPVALUE(Scenario[Target],Scenario[MonthKey],m))
+
+MEASURE 'Sales'[Gap pp] = IF(NOT ISBLANK([Scenario Target]) && [Sales Focus]>0,100*([Margin Focus]-[Scenario Target]))
+
+MEASURE 'Sales'[Period] = FORMAT([Period End],"mmm yyyy")
