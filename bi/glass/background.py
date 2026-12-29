@@ -91,6 +91,9 @@ def render(fa,tab,out):
         txt(1358,y+29,label,17,c,j==tab)
         icon(1391,y+23,k,c)
     txt(1398,364,('ماه گزارش','Reporting month'),16,muted,True)
+    glass(1218,631,200,45,mint,13)
+    icon(1390,654,'reset',mint)
+    txt(1362,660,('پاک کردن فیلترها','Reset filters'),15,mint,True)
     txt(1398,731,('پایان داده‌ها','Data through'),14,muted)
     txt(1398,787,'Wide World Importers',14,muted)
     txt(1158,56,[('فروش و سودآوری','Sales and profitability'),('تحلیل رشد فروش','Sales growth'),('جزئیات عملکرد','Monthly performance')][tab],32,white,True)
@@ -105,7 +108,7 @@ def render(fa,tab,out):
         rect(x+207,133,40,40,color(c,27),13)
         icon(x+227,153,k,c)
         txt(x+193,160,s,18,white,True)
-        rect(x+111,235,139,36,color(c,23),12)
+        rect(x+143,235,113,36,color(c,23),12)
     if tab!=2:
         glass(34,308,346,356,violet)
         glass(402,308,756,356,blue)
