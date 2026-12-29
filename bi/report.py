@@ -4,16 +4,22 @@ import shutil
 fa='--fa' in sys.argv
 lang='FA' if fa else 'EN'
 labels=json.loads(Path('bi/locale_fa.json').read_text(encoding='utf8')) if fa else {}
-base=Path('bi/local')/lang
+live='--live' in sys.argv
+edition=lang+('-Live' if live else '')
+base=Path('bi/local')/edition
 r=base/'Atlas.Report'
 d=r/'definition'
 def write(path,obj,schema=None):
     if schema:obj={'$schema':'https://developer.microsoft.com/json-schemas/fabric/item/report/definition/'+schema+'/schema.json',**obj}
     path.parent.mkdir(parents=True,exist_ok=True)
     path.write_text(json.dumps(obj,indent=2),encoding='utf8')
-write(base/('Atlas-'+lang+'.pbip'),dict(version='1.0',artifacts=[dict(report=dict(path='Atlas.Report'))],settings=dict(enableAutoRecovery=True)))
+write(base/('Atlas-'+edition+'.pbip'),dict(version='1.0',artifacts=[dict(report=dict(path='Atlas.Report'))],settings=dict(enableAutoRecovery=True)))
 sm=base/'Atlas.SemanticModel'
-if '--cache' in sys.argv:
+if live:
+    write(sm/'definition.pbism',dict(version='1.0',settings={}))
+    write(sm/'modelReference.json',dict(version='2.0',connectionType='analysisServicesDatabaseLive',
+          connectionString=r'Data Source=localhost\SQL2022;Initial Catalog=AtlasProfit;Cube=Model',isMultiDimentional=False))
+elif '--cache' in sys.argv:
     # Copy a saved, refreshed PBIP model from the same build for local delivery.
     src=Path('bi/local/Import/Atlas.SemanticModel')
     (sm/'.pbi').mkdir(parents=True,exist_ok=True)

@@ -14,6 +14,8 @@ Gross profit changed by **+216,722.70**. Gains of 399,746.60 offset declines of 
 
 ![Product contributions](artifacts/page-2.png)
 
+[Live Power BI and SSRS setup](docs/live.md) · [Local customer report](http://localhost:8091/Reports/report/Atlas/Customers)
+
 ## Architecture
 
 ~~~mermaid
@@ -22,9 +24,11 @@ flowchart LR
   B --> C[Transactional stage and SQL star]
   C --> D[Versioned build of snapshot model]
   D --> E[SSAS Tabular]
+  E --> J[Power BI Live EN and FA]
   D --> F[Power BI Import EN and FA]
   G[Scenario CSV and M] --> D
-  C --> H[Customer RDL and local ReportViewer]
+  C --> H[SSRS customer report]
+  C --> K[Offline ReportViewer]
   A --> I[pandas checks]
   E --> I
   C --> I
@@ -36,4 +40,4 @@ The two screenshots above are renders of the management PDF. The interactive Des
 
 ## Operating limits
 
-The sample is frozen through May 2016. Import reports and the SSAS model share the same build inputs. Neither reads new source rows on its own. Direct live binding was unsuccessful. The RDL runs locally, with no SSRS server deployment. The 25% margin benchmark is hypothetical for April and May only. No credit notes occur in this release. Their behavior is covered by synthetic tests only.
+The sample is frozen through May 2016. Import reports and the SSAS model share the same build inputs. Neither reads new source rows on its own. Both live reports query AtlasProfit directly. SSRS serves the parameterized customer report on localhost. Both services require the local Windows environment. The 25% margin benchmark is hypothetical for April and May only. No credit notes occur in this release. Their behavior is covered by synthetic tests only.

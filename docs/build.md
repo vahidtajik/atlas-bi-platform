@@ -51,4 +51,4 @@ Copy-Item data/raw/Customers.pdf artifacts/Customers.pdf
 ./report/render.ps1 -Start 2016-05-01 -Stop 2016-06-01 -Customer 1
 ~~~
 
-The fixed May brief includes editorial text and must be revised when the sample changes. The paginated report uses SSMS ReportViewer and the .NET Framework C# compiler. Customer 0 selects everyone. The exclusive stop date avoids ambiguous month ends. The second render goes to data/raw and should show sales of 2,200 and profit of 1,070. To deploy to a report server later, configure its data source and verify the same parameters and totals there.
+The fixed May brief includes editorial text and must be revised when the sample changes. The paginated report uses SSMS ReportViewer and the .NET Framework C# compiler. Customer 0 selects everyone. The exclusive stop date avoids ambiguous month ends. The second render goes to data/raw and should show sales of 2,200 and profit of 1,070. For the verified server deployment, live projects and PDF controls, follow [the server guide](live.md).
