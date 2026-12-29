@@ -1,0 +1,41 @@
+{
+  "name": "Atlas Glass",
+  "dataColors": [
+    "#5BF3D5",
+    "#8AAAFF",
+    "#C4A4FF",
+    "#FFD08A",
+    "#34D399",
+    "#FF8DA6"
+  ],
+  "background": "#080F20",
+  "foreground": "#F6F9FF",
+  "tableAccent": "#5BF3D5",
+  "good": "#34D399",
+  "bad": "#FF8DA6",
+  "neutral": "#FFD08A",
+  "firstLevelElements": "#F6F9FF",
+  "secondLevelElements": "#B2C2DC",
+  "thirdLevelElements": "#283550",
+  "fourthLevelElements": "#151F32",
+  "secondaryBackground": "#0B1120",
+  "backgroundLight": "#0E172C",
+  "backgroundNeutral": "#151F32",
+  "textClasses": {
+    "title": {
+      "fontFace": "Segoe UI Semibold",
+      "fontSize": 14,
+      "color": "#F6F9FF"
+    },
+    "label": {
+      "fontFace": "Segoe UI",
+      "fontSize": 11,
+      "color": "#B2C2DC"
+    },
+    "callout": {
+      "fontFace": "Segoe UI Semibold",
+      "fontSize": 24,
+      "color": "#F6F9FF"
+    }
+  }
+}
