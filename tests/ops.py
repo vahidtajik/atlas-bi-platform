@@ -7,21 +7,24 @@ from pathlib import Path
 
 sys.path.insert(0, 'bi')
 from ops_model import model
-
-fields = {(t['name'], c['name'], kind)
-          for t in model['tables'] for kind, group in [('Column','columns'), ('Measure','measures')]
-          for c in t.get(group, [])}
+from insight_model import model as insight_model
 
 def read(path):
     return json.loads(path.read_text(encoding='utf8'))
 
-def check(root, fa):
-    subprocess.run([sys.executable,'bi/report.py','--ops','--out',root]+(['--fa'] if fa else []),check=True)
-    base = Path(root)/('FA-Ops' if fa else 'EN-Ops')
-    assert 'Initial Catalog=AtlasOps;' in read(base/'Atlas.SemanticModel/modelReference.json')['connectionString']
+def check(root, fa, extra=False):
+    source=insight_model if extra else model
+
+    fields = {(t['name'], c['name'], kind)
+              for t in source['tables'] for kind, group in [('Column','columns'), ('Measure','measures')]
+              for c in t.get(group, [])}
+
+    subprocess.run([sys.executable,'bi/report.py','--insights' if extra else '--ops','--out',root]+(['--fa'] if fa else []),check=True)
+    base = Path(root)/(('FA' if fa else 'EN')+('-Insights' if extra else '-Ops'))
+    assert ('Initial Catalog=AtlasInsights;' if extra else 'Initial Catalog=AtlasOps;') in read(base/'Atlas.SemanticModel/modelReference.json')['connectionString']
     pages = base/'Atlas.Report/definition/pages'
     order = read(pages/'pages.json')['pageOrder']
-    assert len(set(order)) == len(order) == 10
+    assert len(set(order)) == len(order) == (3 if extra else 10)
     bindings = []
     for key in order:
         page = read(pages/key/'page.json')
@@ -42,9 +45,11 @@ def check(root, fa):
                     if fa:
                         assert any('آ' <= c <= 'ی' for c in p['displayName']), p
                     bindings.append(binding)
-        assert len(rects) >= 9
+        assert len(rects) >= (4 if extra else 9)
     return bindings
 
 with tempfile.TemporaryDirectory() as tmp:
     assert check(tmp,False) == check(tmp,True)
     print('Both editions passed,',len(list((Path(tmp)/'EN-Ops').rglob('visual.json'))),'visuals each')
+    assert check(tmp,False,True) == check(tmp,True,True)
+    print('Insights bilingual bindings passed')

@@ -1,0 +1,12 @@
+{
+  "model": "Calendar ridge",
+  "customers_to_80": 472,
+  "buyers": 663,
+  "train_rows": 14700,
+  "test_rows": 3952,
+  "observed": 0.06831983805668017,
+  "auc": 0.5417405999155049,
+  "brier": 0.06355334380332119,
+  "base_brier": 0.06366764387982742,
+  "base_rate": 0.07224489795918368
+}

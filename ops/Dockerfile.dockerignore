@@ -7,3 +7,9 @@
 !bi/locale_fa.json
 !tests/
 !tests/ops.py
+!bi/insight_model.py
+!bi/insight_pages.py
+!artifacts/
+!artifacts/insights/
+!artifacts/insights/*.csv
+!artifacts/insights/results.json

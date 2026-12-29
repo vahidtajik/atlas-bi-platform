@@ -16,6 +16,14 @@ Product-level gains of 399,746.60 offset declines of 183,023.90 across 87 produc
 
 Across the full sample, 93.65% of classified invoices arrived on time. Another 84 have unknown status. Products 86 and 184 are 79 units short of their combined stock targets. Check open purchase orders before replenishing.
 
+## Planning and customer activity
+
+[Forecast and customer brief](artifacts/insights/Atlas-Insights.pdf) · [Methods and reproducible results](docs/insights.md)
+
+A calendar-based Ridge model achieved **4.26% WAPE** across six one-month forecasts, compared with 5.34% for the same month last year. It projects June 2016 sales of 4.98 million. June actuals are unavailable.
+
+It took **472 of 663 buyers** to reach 80% of annual sales. A logistic model ranked next-month inactivity poorly (ROC AUC 0.542). Review normal ordering cycles before targeting customers.
+
 ## How the reports connect
 
 ~~~mermaid
@@ -25,6 +33,10 @@ flowchart LR
   A -->|2. Process| T[SSAS AtlasOps]
   O --> T
   T --> P[Power BI Live · 10 pages · EN / FA]
+  S --> H[Invoice snapshot and customer history]
+  H --> Y[Python and scikit-learn]
+  Y --> Z[SSAS aggregate snapshot]
+  Z --> Q[Power BI Live · 3 pages · EN / FA]
   S --> I[SSIS · LoadAtlas]
   I --> W[AtlasSalesDW]
   W --> R[SSRS customer report]

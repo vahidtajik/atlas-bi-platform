@@ -1,0 +1,22 @@
+USE AtlasInsights;
+SET XACT_ABORT ON;
+SET NOCOUNT ON;
+DECLARE @expected int=(SELECT COUNT(*) FROM dbo.Invoice WHERE Territory=N'Southeast');
+IF @expected=0 OR @expected=(SELECT COUNT(*) FROM dbo.Invoice) THROW 51127,'Invalid fixture',1;
+BEGIN TRAN;
+CREATE USER AtlasEastTest WITHOUT LOGIN;
+CREATE USER AtlasNoScopeTest WITHOUT LOGIN;
+GRANT SELECT ON dbo.Invoice TO AtlasEastTest,AtlasNoScopeTest;
+INSERT dbo.ScopeMap VALUES(N'AtlasEastTest',N'Southeast');
+EXECUTE AS USER='AtlasEastTest';
+DECLARE @n int=(SELECT COUNT(*) FROM dbo.Invoice);
+DECLARE @wrong int=(SELECT COUNT(*) FROM dbo.Invoice WHERE Territory<>N'Southeast');
+REVERT;
+EXECUTE AS USER='AtlasNoScopeTest';
+DECLARE @unknown int=(SELECT COUNT(*) FROM dbo.Invoice);
+REVERT;
+ROLLBACK;
+IF @n<>@expected OR @wrong<>0 OR @unknown<>0 THROW 51128,'Scope mismatch',1;
+SELECT @n AllowedInvoices,@wrong OutsideTerritory,@unknown NoScope;
+IF EXISTS(SELECT 1 FROM sys.database_principals WHERE name IN ('AtlasEastTest','AtlasNoScopeTest'))
+ THROW 51129,'Test users unexpectedly persisted',1;
