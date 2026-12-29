@@ -21,7 +21,7 @@ Run etl/build.ps1 in Windows PowerShell 5.1 with the SSIS assemblies. This gener
 sqlcmd -S .\SQL2022 -E -b -i sql/02_test.sql
 python -m pip install -r requirements.txt
 python checks/verify.py
-node --test tests/bi-001.test.cjs tests/prototype.test.cjs
+node --test tests/bi-001.test.cjs
 ~~~
 
 The package executes dbo.LoadAtlas. For SQL-only execution run EXEC dbo.LoadAtlas in AtlasSalesDW. It replaces the half-open date interval in a transaction, updates names using type 1 dimensions and logs failures. The full window is 2013-01-01 through 2016-06-01 exclusive. For a correction spanning two periods, reload both periods. An empty source window fails deliberately. Run the fault test only in the exercise database with no competing writers.

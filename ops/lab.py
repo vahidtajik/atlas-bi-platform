@@ -1,5 +1,6 @@
 """Isolated SQL Server Developer lab. Running it requires accepting the SQL Server EULA."""
 import argparse
+import os
 import secrets
 import subprocess
 import time
@@ -16,20 +17,29 @@ def docker(*args, **kw):
 
 def sql(script):
     docker('exec','-i',name,'bash','-c',
-           'export SQLCMDPASSWORD="$MSSQL_SA_PASSWORD"; exec /opt/mssql-tools18/bin/sqlcmd -S localhost -C -U sa -b -l 4 -W',
-           input=script.encode())
+           'export SQLCMDPASSWORD="$MSSQL_SA_PASSWORD"; exec /opt/mssql-tools18/bin/sqlcmd -S tcp:127.0.0.1,1433 -C -U sa -b -l 4 -W',
+           input=(script.rstrip().removesuffix('\nGO')+'\nGO\n').encode())
 
-import os
 env = dict(os.environ, MSSQL_SA_PASSWORD='Aa9!'+secrets.token_hex(20))
-docker('run','--rm','--detach','--network','none','--name',name,
-       '-e','ACCEPT_EULA=Y','-e','MSSQL_PID=Developer','-e','MSSQL_SA_PASSWORD',image,env=env)
+docker('network','create','--internal',name)
+container = None
 try:
-    for attempt in range(60):
+    result = docker('run','--detach','--name',name,'--network',name,
+                    '-e','ACCEPT_EULA=Y','-e','MSSQL_PID=Developer','-e','MSSQL_SA_PASSWORD',
+                    image,env=env,stdout=subprocess.PIPE,text=True)
+    container = result.stdout.strip()
+    deadline = time.monotonic() + 100
+    while True:
         try:
             sql('SELECT 1;')
             break
         except subprocess.CalledProcessError:
-            if attempt == 59:
+            if time.monotonic() >= deadline:
+                docker('logs','--tail','30',name)
+                raise
+            state = docker('inspect','--format','{{.State.Status}}',name,capture_output=True,text=True)
+            if state.stdout.strip() != 'running':
+                docker('logs','--tail','30',name)
                 raise
             time.sleep(2)
     if args.wwi:
@@ -47,4 +57,6 @@ try:
     THROW 51030,'Unexpected totals',1;""")
     print('SQL Server Linux lab passed')
 finally:
-    docker('stop','-t','10',name)
+    if container:
+        docker('rm','-f','-v',container)
+    docker('network','rm',name)
