@@ -4,9 +4,9 @@
 
 **What drove the May 2016 profit increase, and which products need attention?** Atlas follows 228,265 invoice lines across 70,510 invoices in Microsoft's Wide World Importers sample. Amounts exclude tax and use the source currency.
 
-![Power BI sales performance from December 2015 through May 2016](artifacts/power-bi-canvas.jpg)
+![Power BI sales performance from December 2015 through May 2016](artifacts/glass/en-canvas.jpg)
 
-[Full Power BI Desktop screenshot](artifacts/power-bi-desktop.jpg) · The page is filtered to the final six months. Cards show May 2016. The table total covers the selected period.
+[Full Power BI Desktop screenshot](artifacts/glass/en-window.jpg) · Atlas 2.0 preview with May 2016 KPIs and six months of net sales and gross profit.
 
 ## What changed in May?
 
