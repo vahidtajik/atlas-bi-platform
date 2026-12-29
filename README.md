@@ -14,7 +14,7 @@ Gross profit changed by **+216,722.70**. Gains of 399,746.60 offset declines of 
 
 ![Product contributions](artifacts/page-2.png)
 
-[Live Power BI and SSRS setup](docs/live.md) · [Local customer report](http://localhost:8091/Reports/report/Atlas/Customers)
+[Live Power BI and SSRS setup](docs/live.md) · [Business questions](docs/bi-001/business-questions.md)
 
 ## Architecture
 
@@ -36,7 +36,7 @@ flowchart LR
 
 Each invoice line carries signed net sales and source line profit. The three dimensions filter sales in one direction. We use products because 133 products have multiple group memberships. A direct group join would duplicate facts. See the [schema](sql/01_star.sql), [DAX](bi/measures.dax), [KPI contract](docs/bi-001/kpi-dictionary.md) and [monthly controls](artifacts/months.csv).
 
-The two screenshots above are renders of the management PDF. The interactive Desktop project is generated locally from [these definitions](bi/report.py). The original [Persian sandbox](prototypes/Atlas-BI-01.html) is a separate fictional exercise.
+The images above show the two pages of the management brief. The interactive Desktop project is generated locally from [these definitions](bi/report.py). The original [Persian sandbox](prototypes/Atlas-BI-01.html) is a separate fictional exercise.
 
 ## Operating limits
 
