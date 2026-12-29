@@ -1,51 +1,50 @@
 # Atlas BI | Wholesale profitability
 
-[فارسی](README.fa.md) · [Management brief](artifacts/Atlas.pdf) · [Customer report](artifacts/Customers.pdf) · [Build guide](docs/build.md) · [Evidence](docs/project_log.md)
+[فارسی](README.fa.md) · [Management brief](artifacts/Atlas.pdf) · [Customer report](artifacts/Customers.pdf) · [Report guide](docs/operations.md) · [Checks](https://github.com/vahidtajik/atlas-bi-platform/actions)
 
-**What drove the May 2016 profit increase, and which products need attention?** This portfolio project uses Microsoft's Wide World Importers sample. It covers 228,265 invoice lines, 70,510 invoices and 41 months. Figures are in source currency excluding tax.
+**What drove the May 2016 profit increase, and which products need attention?** Atlas follows 228,265 invoice lines across 70,510 invoices in Microsoft's Wide World Importers sample. Amounts exclude tax and use the source currency.
 
-![Power BI Desktop connected live to AtlasOps](artifacts/power-bi-desktop.jpg)
+![Power BI sales performance from December 2015 through May 2016](artifacts/power-bi-canvas.jpg)
 
-## AtlasOps · [Ten-page report and refresh guide](docs/operations.md)
+[Full Power BI Desktop screenshot](artifacts/power-bi-desktop.jpg) · The page is filtered to the final six months. Cards show May 2016. The table total covers the selected period.
 
-The second edition adds customer, supplier, sales team, geography, planning, inventory, delivery and year-over-year analysis in English and Persian. SQL Server Agent reloads a separate warehouse and processes the SSAS model. [GitHub Actions](https://github.com/vahidtajik/atlas-bi-platform/actions) tests both report definitions and a disposable SQL Server Linux database.
+## What changed in May?
 
-**Operations finding** · 93.65% of classified invoices arrived on time. Another 84 have unknown status. Two products are at or below reorder level, with 79 units needed to reach target stock before accounting for open orders.
+Gross profit rose **216,722.70 (+9.73%)** from April. Sales rose 8.92%, with 92 more invoices and a 3.78% increase in average invoice value.
 
-## From growth to a decision
+Product-level gains of 399,746.60 offset declines of 183,023.90 across 87 products. Check unit volume and availability for product 73 before discounting. For product 215, verify whether demand is repeatable before raising inventory. Invoice data alone cannot establish cause.
 
-May sales rose 8.92% and gross profit grew 9.73% compared with April. The 92 additional invoices and a 3.78% increase in average invoice value both contributed to sales growth.
+Across the full sample, 93.65% of classified invoices arrived on time. Another 84 have unknown status. Products 86 and 184 are 79 units short of their combined stock targets. Check open purchase orders before replenishing.
 
-Gross profit changed by **+216,722.70**. Gains of 399,746.60 offset declines of 183,023.90 on 87 products. Investigate unit volume and availability for product 73 before discounting. For product 215, validate whether the demand increase is repeatable before raising inventory. Invoice data alone cannot establish cause.
-
-![Product contributions](artifacts/page-2.png)
-
-[Live Power BI and SSRS setup](docs/live.md) · [Business questions](docs/bi-001/business-questions.md)
-
-## First edition architecture
+## How the reports connect
 
 ~~~mermaid
 flowchart LR
-  A[WWI OLTP] --> B[SSIS Execute SQL Task]
-  B --> C[Transactional stage and SQL star]
-  C --> D[Versioned build of snapshot model]
-  D --> E[SSAS Tabular]
-  E --> J[Power BI Live EN and FA]
-  D --> F[Power BI Import EN and FA]
-  G[Scenario CSV and M] --> D
-  C --> H[SSRS customer report]
-  C --> K[Offline ReportViewer]
-  A --> I[pandas checks]
-  E --> I
-  C --> I
+  S[Wide World Importers] --> O[AtlasOpsDW]
+  A[SQL Server Agent] -->|1. RefreshOps| O
+  A -->|2. Process| T[SSAS AtlasOps]
+  O --> T
+  T --> P[Power BI Live · 10 pages · EN / FA]
+  S --> I[SSIS · LoadAtlas]
+  I --> W[AtlasSalesDW]
+  W --> R[SSRS customer report]
+  W --> B[Snapshot build]
+  B --> L[SSAS AtlasProfit]
+  L --> V[Power BI Live · 2 pages]
+  B --> M[Power BI Import]
 ~~~
 
-Each invoice line carries signed net sales and source line profit. The three dimensions filter sales in one direction. We analyze by product because 133 products belong to multiple stock groups. Joining directly to those groups would duplicate invoice lines. See the [schema](sql/01_star.sql), [DAX](bi/measures.dax), [KPI contract](docs/bi-001/kpi-dictionary.md) and [monthly controls](artifacts/months.csv).
+The [ten-page report](docs/operations.md) covers sales, customers, suppliers, salespeople, geography, planning, inventory and delivery. On a running Windows host, SQL Server Agent schedules the [warehouse load](ops/warehouse.sql) and SSAS processing at 18:30 local time. Power BI queries the processed model live.
 
-The first image shows Power BI Desktop connected to AtlasOps. The product contribution image comes from the PDF brief. The interactive Desktop project is generated locally from [these definitions](bi/report.py).
+The [customer report and two-page dashboard](docs/live.md) use the [SSIS warehouse](sql/01_star.sql). The dashboard snapshot requires a separate rebuild. [Build instructions](docs/build.md) and [report definitions](bi/report.py) explain the local dependencies.
 
-## First edition limits
+## Why the totals hold
 
-The sample is frozen through May 2016. Import reports and the SSAS model share the same build inputs. Neither reads new source rows on its own. Both live reports query AtlasProfit directly. SSRS serves the parameterized customer report on localhost. Both services require the local Windows environment. The 25% margin benchmark is hypothetical for April and May only. No credit notes occur in this release. Their behavior is covered by synthetic tests only.
+- **Grain.** One sales row represents one invoice line. Because 133 products belong to multiple stock groups, a direct join repeats lines. In this sample it inflates sales from 172,261,341.20 to 275,964,455.10. The report groups sales by product.
+- **Recovery.** [LoadAtlas](sql/01_star.sql) replaces a date window inside a transaction. The [rollback test](sql/02_test.sql) injects a failure after deletion to check that the original rows survive.
+- **Profit change.** The [DAX measure](bi/measures.dax) compares the latest selected month with the prior calendar month while retaining customer and product filters.
+- **Validation.** [Monthly controls](artifacts/months.csv) cover 41 months. [GitHub Actions](.github/workflows/atlas.yml) checks report bindings and runs an isolated SQL Server Linux test with synthetic rows.
 
-[Rights notice](LICENSE)
+The [sample](docs/data_source.md) ends in May 2016. Stock reflects a single snapshot. The 25% margin benchmark for April and May and the 5% growth plan are illustrative. No credit notes occur in the sample.
+
+[KPI definitions](docs/bi-001/kpi-dictionary.md) · [Rights notice](LICENSE)
