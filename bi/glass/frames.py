@@ -4,7 +4,7 @@ from icons import mint,blue,violet,gold,muted,theme
 white=theme['foreground']
 palette=[mint,blue,violet,gold]
 navicons='grid profit invoice table sales grid ratio table invoice profit profit table profit sales ratio'.split()
-def frame(fa,i,kind,stamp,txt,icon,glass,glow,rect,color):
+def frame(fa,i,kind,stamp,drill,txt,icon,glass,glow,rect,color):
     filters,metrics=spec(i)
     for j,key in enumerate(pages(kind)):
         y=131+j*37
@@ -14,10 +14,10 @@ def frame(fa,i,kind,stamp,txt,icon,glass,glow,rect,color):
             rect(1417,y+6,4,22,color(mint),2)
         icon(1395,y+17,navicons[key],c)
         txt(1371,y+22,titles[key],15,c,key==i)
-    txt(1408,594,label(filters[0],fa),14,muted,True)
+    if not drill:txt(1408,594,label(filters[0],fa),14,muted,True)
     glass(1218,649,200,42,mint,13)
     icon(1390,670,'reset',mint)
-    txt(1362,676,('پاک کردن فیلترها','Reset filters'),15,mint,True)
+    txt(1362,676,('بازگشت','Back') if drill else ('پاک کردن فیلترها','Reset filters'),15,mint,True)
     txt(1400,730,('پردازش فروش هنگام ساخت','Sales processed at build') if stamp else ('پایان داده‌ها','Data through'),14,muted)
     if stamp:txt(1400,754,stamp,16,mint,True)
     txt(1400,785,'WWI   /   '+kind,14,muted)
@@ -28,10 +28,11 @@ def frame(fa,i,kind,stamp,txt,icon,glass,glow,rect,color):
              13:('ژوئن ۲۰۱۵ تا مه ۲۰۱۶   •   منحنی تجمعی برای کل گروه‌ها','June 2015 – May 2016    •    Concentration covers all cohorts'),
              14:('شاخص‌های کل آزمون   •   بدون فاکتور در ماه بعد','Full holdout metrics    •    No invoice next month')}.get(i,caption)
     txt(1158,85,caption,15,muted)
-    for j,k in enumerate(filters[1:]):
+    for j,k in enumerate([] if drill else filters[1:]):
         x=34+263*j
         glass(x,21,249,74,blue,15)
         txt(x+227,45,label(k,fa),14,mint,True)
+    if drill:txt(398,61,('جزئیات ماه انتخابی','Selected month detail'),19,mint,True)
     if len(filters)==1:
         glass(34,30,225,53,blue,16)
         icon(228,56,'insight',mint)

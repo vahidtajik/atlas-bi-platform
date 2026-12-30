@@ -42,3 +42,12 @@ for kind,model in models.items():
                 if typ=='card':assert cols[0] in spec(i)[1]
                 else:assert (typ,cols) in [(t,c) for t,c,_,_ in views(i)]
 print('Glass page, analytics, measure and palette contracts passed')
+
+from help_pages import definitions,tooltip_id
+for kind in models:
+    groups={}
+    for i in pages(kind):
+        keys=spec(i)[1]
+        assert groups.setdefault(tooltip_id(i),keys)==keys
+        for k in keys:
+            assert len(definitions[k])==2 and all(definitions[k])

@@ -10,6 +10,7 @@ root=Path('bi/local')
 kind=sys.argv[sys.argv.index('--suite')+1] if '--suite' in sys.argv else None
 if kind:
     import catalog as cat
+    from help_pages import draw_guide,guide,tooltip_id
     from overlay import overlay
     from content import views
     from background import render
@@ -22,11 +23,11 @@ if kind:
 else:
     edition='Glass-'+lang
     catalog='AtlasGlassPreview'
-base=root/edition
+base=(root/'Release' if kind else root)/edition
 if kind and base.exists():
     # Keep local edits, caches and any old visual IDs out of the new build.
     from datetime import datetime
-    if base.resolve().parent!=root.resolve() or base.is_symlink():raise ValueError(base)
+    if base.resolve().parent!=(root/'Release').resolve() or base.is_symlink():raise ValueError(base)
     archive=root/'glass-backups'/datetime.now().strftime('%Y%m%d-%H%M%S-%f')
     archive.mkdir(parents=True)
     base.rename(archive/edition)
@@ -66,7 +67,11 @@ write(res/'Glass.json',theme)
 items=[dict(name='Glass.json',path='Glass.json',type='CustomTheme')]
 ver=dict(visual='1.8.91',report='2.0.91',page='1.3.91')
 ids=[f'cd{i:018d}' for i in range(len(tabs) if kind else 3)]
-write(definition/'pages/pages.json',dict(pageOrder=ids,activePageName=ids[0]),'pagesMetadata/1.0.0')
+drill_id='dc000000000000000001'
+guides=sorted(set(map(guide,tabs))) if kind else []
+detail=bool(kind and kind!='Insights')
+order=ids+([drill_id] if detail else [])+([tooltip_id(i) for i in guides] if kind else [])
+write(definition/'pages/pages.json',dict(pageOrder=order,activePageName=ids[0]),'pagesMetadata/1.0.0')
 def field(k):
     t,c=k.split('.') if '.' in k else ('Sales',k)
     return {'Column' if '.' in k else 'Measure':dict(Expression=dict(SourceRef=dict(Entity=t)),Property=c)}
@@ -80,11 +85,12 @@ def projection(k):
     return dict(field=field(k),queryRef=ref(k),nativeQueryRef=title,active=True,
                 displayName=cat.label({'Glass six Sales Focus':'Net Sales','Glass six Profit Focus':'Gross Profit'}.get(k,k),fa) if kind else labels.get(title,title) if fa else title.replace('Series ','').replace('MonthKey','Month').replace('Millions ',''))
 seq=0
+canvas_width=1440
 def visual(typ,x,y,w,h,roles,opts,order=None,tip='',extra=None,group=None,descending=None):
     global seq
     seq+=1
     key=f'{seq:020x}'
-    if not fa:x=1440-x-w
+    if not fa:x=canvas_width-x-w
     area=dict(background=off,border=off,title=off,dropShadow=off,visualHeader=off)
     if extra:area.update(extra)
     if tip:area['general']=prop(altText=s(tip))
@@ -96,10 +102,10 @@ def visual(typ,x,y,w,h,roles,opts,order=None,tip='',extra=None,group=None,descen
     if group:obj['syncGroup']=dict(groupName=group,fieldChanges=True,filterChanges=True)
     write(page/'visuals'/key/'visual.json',dict(name=key,position=dict(x=x,y=y,width=w,height=h,z=seq*1000,tabOrder=seq*1000),visual=obj),'visualContainer/2.1.0')
 
-def card(k,x,y,w,h,size,c=white,tip=''):
+def card(k,x,y,w,h,size,c=white,tip='',help_id=None):
     opts=dict(categoryLabels=off,labels=prop(color=color(c),fontFamily=s(font if fa else 'Segoe UI Semibold'),
               fontSize=num(size),labelDisplayUnits=num(1),bold=yes))
-    visual('card',x,y,w,h,dict(Values=[k]),opts,tip=tip)
+    visual('card',x,y,w,h,dict(Values=[k]),opts,tip=tip,extra=dict(visualTooltip=prop(show=yes,type=s('ReportPage'),section=s(help_id))) if help_id else None)
 
 month='Calendar.MonthKey'
 def chart(x,y,w,h,keys,colors,spark=False,bar=False):
@@ -117,7 +123,7 @@ def nav(j):
     opts=dict(shape=prop(tileShape=s('rectangle')),fill=off,outline=off,icon=off,text=off)
     visual('actionButton',1214,150+56*j,208,46,None,opts,extra=extra)
 
-def premium(i):
+def premium(i,drill=False):
     filters,metrics=cat.spec(i)
     def button(y,h,action,title,target=None):
         link=dict(show=yes,type=s(action),tooltip=s(title))
@@ -125,10 +131,12 @@ def premium(i):
         visual('actionButton',1214,y,208,h,None,
                dict(shape=prop(tileShape=s('rectangle')),fill=off,outline=off,icon=off,text=off),
                extra=dict(visualLink=prop(**link)),tip=title)
+    if drill:
+        button(649,42,'Back','بازگشت' if fa else 'Back')
     for j,key in enumerate(tabs):
         if key!=i:button(131+37*j,34,'PageNavigation',titles[j],ids[j])
-    button(649,42,'ClearAllSlicers','پاک کردن فیلترها' if fa else 'Reset filters')
-    for j,k in enumerate(filters):
+    if not drill:button(649,42,'ClearAllSlicers','پاک کردن فیلترها' if fa else 'Reset filters')
+    for j,k in enumerate([] if drill else filters):
         coords=(1216,598,204,44) if not j else (47+263*(j-1),47,223,42)
         visual('slicer',*coords,dict(Values=[k]),
                dict(data=prop(mode=s('Dropdown')),header=off,selection=prop(singleSelect=no,selectAllCheckboxEnabled=yes),
@@ -138,7 +146,7 @@ def premium(i):
     definitions={r['name']:r['expression'] for r in cat.original[catalog]+overlay(kind)}
     for j,k in enumerate(metrics):
         x=892-j*286
-        card('Glass FA '+k if fa else k,x+8,173,250,52,22,white,definitions[k])
+        card('Glass FA '+k if fa else k,x+8,173,250,52,22,white,definitions[k],tooltip_id(i))
         if cat.timed(i):
             for direction,c in [('up',green),('down',red)]:
                 if k in ['Late','Unknown']:c=red if c==green else green
@@ -183,7 +191,7 @@ for tab,key in enumerate(ids):
     if kind:
         i=tabs[tab]
         titles=[cat.titles[t][0 if fa else 1] for t in tabs]
-        render(fa,i,res/name,(kind,stamp))
+        render(fa,i,res/name,(kind,stamp,False))
     else:shutil.copyfile(root/'glass-art'/name,res/name)
     items.append(dict(name=name,path=name,type='Image'))
     image=dict(name=s(name),url=dict(expr=dict(ResourcePackageItem=dict(PackageName='RegisteredResources',PackageType=1,ItemName=name))),scaling=s('Fit'))
@@ -228,6 +236,31 @@ for tab,key in enumerate(ids):
                   columnHeaders=prop(fontColor=color(mint),backColor=color('#151F32'),fontFamily=s(font),fontSize=num(12)),
                   values=prop(fontColorPrimary=color(white),fontColorSecondary=color(white),backColorPrimary=color('#121D35'),backColorSecondary=color('#151F32'),fontFamily=s(font),fontSize=num(12)),total=prop(totals=no))
         visual('tableEx',64,334,1060,310,dict(Values=cols),opts,month)
+def helper_page(key,title,w,h,usage,params):
+    name=key+'.png'
+    items.append(dict(name=name,path=name,type='Image'))
+    image=dict(name=s(name),url=dict(expr=dict(ResourcePackageItem=dict(PackageName='RegisteredResources',PackageType=1,ItemName=name))),scaling=s('Fit'))
+    folder=definition/'pages'/key
+    write(folder/'page.json',dict(name=key,displayName=title,width=w,height=h,displayOption='FitToPage',
+          type=usage,visibility='HiddenInViewMode',objects=dict(background=prop(color=color('#0E172C'),transparency=num(0),image=dict(image=image))),**params),'page/2.0.0')
+    return folder,res/name
+
+if detail:
+    i=1
+    bound=dict(name='monthFilter',field=field(month),type='Categorical',howCreated='Drillthrough')
+    binding=dict(name=drill_id,type='Drillthrough',parameters=[dict(name='invoiceMonth',boundFilter=bound['name'],fieldExpr=field(month),asAggregation=False)])
+    page,path=helper_page(drill_id,'سود ماه انتخابی' if fa else 'Monthly profit drivers',1440,810,'Drillthrough',
+                          dict(pageBinding=binding,filterConfig=dict(filters=[bound])))
+    render(fa,i,path,(kind,stamp,True))
+    premium(i,True)
+for i in guides:
+    canvas_width=540
+    key=tooltip_id(i)
+    page,path=helper_page(key,('راهنما | ' if fa else 'Guide | ')+titles[tabs.index(i)],540,310,'Tooltip',
+                          dict(pageBinding=dict(name=key,type='Tooltip')))
+    draw_guide(i,fa,path)
+    card('Glass note '+str(i)+' '+lang,10,268,520,32,8,mint)
+
 write(definition/'report.json',dict(settings=dict(useStylableVisualContainerHeader=True),themeCollection=dict(baseTheme=dict(name='CY24SU06',reportVersionAtImport=ver,type='SharedResources'),
       customTheme=dict(name='Glass.json',reportVersionAtImport=ver,type='RegisteredResources')),
       resourcePackages=[dict(name='RegisteredResources',type='RegisteredResources',items=items)]),'report/3.5.0')

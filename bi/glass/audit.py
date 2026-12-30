@@ -1,5 +1,6 @@
 """Check the premium build against existing generated projects, not screenshots."""
 from content import *
+from help_pages import guide,tooltip_id
 from overlay import overlay
 from itertools import combinations
 def read(p):return json.loads(p.read_text(encoding='utf-8-sig'))
@@ -8,12 +9,12 @@ def refs(v):
 def bindings(d):
     return set().union(*(refs(read(p)['visual']) for p in d.glob('*/visuals/*/visual.json')))
 def test():
-    n=links=filters=total=0
+    n=links=filters=total=drills=helps=0
     poses={}
     for lang in ['FA','EN']:
         for kind,name in models.items():
             suffix='-'+kind if kind!='Import' else ''
-            d=root/('Premium-'+lang+'-'+kind)
+            d=root/'Release'/('Premium-'+lang+'-'+kind)
             sm=d/'Atlas.SemanticModel'
             src=root/(lang+suffix)
             if kind=='Import':
@@ -32,7 +33,34 @@ def test():
             valid.update('Sales.'+r['name'] for r in overlay(kind))
             p=d/'Atlas.Report/definition/pages'
             order=read(p/'pages.json')['pageOrder']
-            assert len(order)==len(pages(kind))
+            visible=order[:len(pages(kind))]
+            tips={tooltip_id(i):guide(i) for i in pages(kind)}
+            drill=kind!='Insights'
+            assert len(order)==len(visible)+int(drill)+len(tips)==len(set(order))
+            assert set(order)=={x.name for x in p.iterdir() if x.is_dir()}
+            assert set(tips)<=set(order)
+            for tip,idx in tips.items():
+                meta=read(p/tip/'page.json')
+                assert meta['type']==meta['pageBinding']['type']=='Tooltip'
+                assert meta['visibility']=='HiddenInViewMode'
+                visuals=list((p/tip).glob('visuals/*/visual.json'))
+                assert len(visuals)==1 and refs(read(visuals[0])['visual'])=={'Sales.Glass note '+str(idx)+' '+lang}
+                box=read(visuals[0])['position']
+                for axis,span in [('x','width'),('y','height')]:
+                    assert 0<=box[axis]<box[axis]+box[span]<=meta[span]
+                helps+=1
+            if drill:
+                target=order[len(visible)]
+                meta=read(p/target/'page.json')
+                binding=meta['pageBinding']
+                assert meta['type']==binding['type']=='Drillthrough'
+                assert meta['visibility']=='HiddenInViewMode'
+                arg=binding['parameters'][0]
+                f=meta['filterConfig']['filters'][0]
+                assert arg['boundFilter']==f['name'] and arg['fieldExpr']==f['field']
+                assert f['field']['Column']['Property']=='MonthKey'
+                assert f['field']['Column']['Expression']['SourceRef']['Entity']=='Calendar'
+                drills+=1
             prior=bindings(src/'Atlas.Report/definition/pages')
             current=bindings(p)
             missing=prior-current
@@ -40,7 +68,9 @@ def test():
             for k in list(missing):
                 if k.replace('Sales.','Sales.Glass FA ') in current:missing.remove(k)
             assert not missing,(lang,kind,missing)
-            for key,i in zip(order,pages(kind)):
+            for key,i in zip(order,pages(kind)+([1] if drill else [])):
+                helper=key not in visible
+                back=tooltips=0
                 n+=1
                 targets=set()
                 reset=0
@@ -53,27 +83,47 @@ def test():
                     r=refs(v)
                     assert r<=valid,(path,r-valid)
                     typ=v['visualType']
+                    containers=v['visualContainerObjects']
+                    if 'visualTooltip' in containers:
+                        props=containers['visualTooltip'][0]['properties']
+                        assert props['section']['expr']['Literal']['Value'].strip("'")==tooltip_id(i)
+                        tooltips+=1
                     if typ=='slicer':
                         filters+=1
                         slicers.update(r)
                     if typ=='actionButton':
                         props=v['visualContainerObjects']['visualLink'][0]['properties']
+                        def value(k):return props[k]['expr']['Literal']['Value'].strip("'")
+                        assert value('show')=='true' and value('tooltip').strip()
+                        pos=data['position']
+                        assert pos['x']==(1214 if lang=='FA' else 18) and pos['width']==208
                         if 'navigationSection' in props:
+                            slot,offset=divmod(pos['y']-131,37)
+                            assert offset==0 and 0<=slot<len(visible)
+                            assert value('type')=='PageNavigation' and value('navigationSection')==visible[slot]
+                            assert pos['height']==34 and visible[slot] not in targets
                             targets.add(props['navigationSection']['expr']['Literal']['Value'].strip("'"))
                             links+=1
                         else:
-                            assert props['type']['expr']['Literal']['Value']=="'ClearAllSlicers'"
-                            reset+=1
+                            assert pos['y']==649 and pos['height']==42
+                            if helper:
+                                assert value('type')=='Back'
+                                back+=1
+                            else:
+                                assert value('type')=='ClearAllSlicers'
+                                reset+=1
                     x,y,w,h=[data['position'][k] for k in ('x','y','width','height')]
                     assert 0<=x<x+w<=1440 and 0<=y<y+h<=810
-                    ident=(kind,i,data['name'])
+                    ident=(kind,key,data['name'])
                     if lang=='FA':poses[ident]=(1440-x-w,y,w,h,typ)
                     else:assert poses[ident]==(x,y,w,h,typ)
                     boxes.append((x,y,x+w,y+h,typ))
                 for a,b in combinations(boxes,2):
                     if min(a[2],b[2])<=max(a[0],b[0]) or min(a[3],b[3])<=max(a[1],b[1]):continue
                     assert (a[:4]==b[:4] and a[4]==b[4]=='card') or {a[4],b[4]}=={'card','donutChart'},(a,b)
-                assert targets==set(order)-{key} and reset==1
-                assert slicers==set(spec(i)[0])
-    print(n,'pages',total,'visuals',links,'links',filters,'slicers')
+                assert targets==set(visible)-{visible[pages(kind).index(i)]}
+                assert (back,reset)==(int(helper),int(not helper))
+                assert tooltips==4
+                assert slicers==(set() if helper else set(spec(i)[0]))
+    print(n-drills,'visible',drills,'drill',helps,'guides',total+helps,'visuals',links,'links',filters,'slicers')
 if __name__=='__main__':test()
