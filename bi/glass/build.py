@@ -1,4 +1,4 @@
-"""Build the two preview projects without overwriting existing PBIP editions."""
+"""Build the executive prototype or a release project with native helper pages."""
 import json,shutil,sys
 from pathlib import Path
 from icons import theme,mint,blue,violet,gold,green,red,muted

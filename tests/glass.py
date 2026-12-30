@@ -5,6 +5,7 @@ sys.path.insert(0,str(Path('bi/glass').resolve()))
 from content import *
 import insight_pages
 from overlay import overlay
+from help_pages import definitions,tooltip_id
 from icons import theme
 from itertools import combinations
 
@@ -41,9 +42,7 @@ for kind,model in models.items():
             for typ,cols in previous:
                 if typ=='card':assert cols[0] in spec(i)[1]
                 else:assert (typ,cols) in [(t,c) for t,c,_,_ in views(i)]
-print('Glass page, analytics, measure and palette contracts passed')
 
-from help_pages import definitions,tooltip_id
 for kind in models:
     groups={}
     for i in pages(kind):
@@ -51,3 +50,4 @@ for kind in models:
         assert groups.setdefault(tooltip_id(i),keys)==keys
         for k in keys:
             assert len(definitions[k])==2 and all(definitions[k])
+print('Glass page, analytics, tooltip, measure and palette contracts passed')

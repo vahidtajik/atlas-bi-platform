@@ -90,6 +90,10 @@ def test():
                         tooltips+=1
                     if typ=='slicer':
                         filters+=1
+                        assert len(r)==1 and not slicers.intersection(r)
+                        assert v['objects']['data'][0]['properties']['mode']['expr']['Literal']['Value']=="'Dropdown'"
+                        if spec(i)[1]==focus:
+                            assert v['syncGroup']['groupName']=='Shared '+next(iter(r))
                         slicers.update(r)
                     if typ=='actionButton':
                         props=v['visualContainerObjects']['visualLink'][0]['properties']
@@ -101,11 +105,13 @@ def test():
                             slot,offset=divmod(pos['y']-131,37)
                             assert offset==0 and 0<=slot<len(visible)
                             assert value('type')=='PageNavigation' and value('navigationSection')==visible[slot]
+                            assert value('tooltip')==read(p/visible[slot]/'page.json')['displayName']
                             assert pos['height']==34 and visible[slot] not in targets
                             targets.add(props['navigationSection']['expr']['Literal']['Value'].strip("'"))
                             links+=1
                         else:
                             assert pos['y']==649 and pos['height']==42
+                            assert value('tooltip')==(('بازگشت' if lang=='FA' else 'Back') if helper else ('پاک کردن فیلترها' if lang=='FA' else 'Reset filters'))
                             if helper:
                                 assert value('type')=='Back'
                                 back+=1
