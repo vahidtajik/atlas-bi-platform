@@ -41,4 +41,4 @@ Deploy once to an unused AtlasGlassPreview catalog. It inherits the local M snap
 - All six picker months passed 60 comparisons with the monthly controls, including gross margin change in percentage points and six plotted months per selection.
 - Persian April selection updated values, signs, color, period and summary. Clearing the native slicer restored May.
 - Structural checks passed on six pages for references, mirrored positions, canvas bounds, navigation destinations and reset action types. This does not verify every click or interaction.
-- Pending approval before rollout. Sidebar Ctrl-click actions, formula tooltips, refresh timestamp, all filter combinations, service and PDF rendering, performance profiling and branch CI are outside this review. No custom visual was installed.
+- Historical prototype. See the [subsequent rollout](../../docs/glass.md). Sidebar Ctrl-click actions, formula tooltips, refresh timestamp, all filter combinations, service and PDF rendering, performance profiling and branch CI are outside this review. No custom visual was installed.
