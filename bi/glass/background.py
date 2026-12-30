@@ -19,7 +19,7 @@ def color(c,a=255):
     z.setAlpha(a)
     return z
 
-def render(fa,tab,out):
+def render(fa,tab,out,config=None):
     im=QImage(W*2,H*2,QImage.Format_RGB32)
     im.fill(QColor(theme['background']))
     p=QPainter(im)
@@ -77,11 +77,17 @@ def render(fa,tab,out):
         p.setPen(QPen(color('#8abfff',14+int(14*math.cos(n*.16))),.9))
         p.drawPath(path)
     rect(1196,0,244,H,QColor(theme['backgroundLight']))
-    for y in [133,328,702]:line(1216,y,1420,y,'#283550')
+    for y in ([123,704] if config else [133,328,702]):line(1216,y,1420,y,'#283550')
     for a,b,u,v,c in [(1354,69,1375,27,mint),(1375,27,1397,69,mint),(1374,69,1384,50,blue),(1384,50,1405,69,blue)]:
         line(a,b,u,v,c,6)
     txt(1331,62,'ATLAS',28,white,True)
     txt(1398,106,('سامانهٔ هوش تجاری','Business intelligence'),15,muted)
+    if config:
+        from frames import frame
+        frame(fa,tab,*config,txt,icon,glass,glow,rect,color)
+        p.end()
+        if not im.save(str(out)):raise IOError(out)
+        return
     for j,(label,k) in enumerate(zip([('نمای مدیریتی','Overview'),('رشد فروش','Sales growth'),('جدول ماهانه','Monthly detail')],['grid','profit','table'])):
         y=150+j*56
         c=mint if j==tab else muted
