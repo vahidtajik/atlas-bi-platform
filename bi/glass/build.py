@@ -7,7 +7,21 @@ fa='--fa' in sys.argv
 lang='FA' if fa else 'EN'
 font='Vazirmatn' if fa else 'Segoe UI'
 root=Path('bi/local')
-edition='Glass-'+lang
+kind=sys.argv[sys.argv.index('--suite')+1] if '--suite' in sys.argv else None
+if kind:
+    import catalog as cat
+    from overlay import overlay
+    from content import views
+    from background import render
+    from frames import palette
+    tabs=cat.pages(kind)
+    catalog=cat.models[kind]
+    times=root/'glass-times.json'
+    stamp=json.loads(times.read_text(encoding='utf-8-sig')).get(catalog) if times.exists() and kind!='Import' else None
+    edition='Premium-'+lang+'-'+kind
+else:
+    edition='Glass-'+lang
+    catalog='AtlasGlassPreview'
 base=root/edition
 report=base/'Atlas.Report'
 sm=base/'Atlas.SemanticModel'
@@ -27,14 +41,24 @@ off=prop(show=no)
 white=theme['foreground']
 write(base/f'Atlas-{edition}.pbip',dict(version='1.0',artifacts=[dict(report=dict(path='Atlas.Report'))],settings=dict(enableAutoRecovery=True)))
 write(sm/'definition.pbism',dict(version='1.0',settings={}))
-write(sm/'modelReference.json',dict(version='2.0',connectionType='analysisServicesDatabaseLive',
-    connectionString=r'Data Source=localhost\SQL2022;Initial Catalog=AtlasGlassPreview;Cube=Model',isMultiDimentional=False))
+if kind=='Import':
+    source=root/lang/'Atlas.SemanticModel'
+    db=json.loads((source/'model.bim').read_text(encoding='utf-8-sig'))
+    next(t for t in db['model']['tables'] if t['name']=='Sales')['measures'].extend(overlay(kind))
+    write(sm/'model.bim',db)
+    cache=source/'.pbi/cache.abf'
+    if cache.exists():
+        (sm/'.pbi').mkdir(exist_ok=True)
+        shutil.copyfile(cache,sm/'.pbi/cache.abf')
+else:
+    write(sm/'modelReference.json',dict(version='2.0',connectionType='analysisServicesDatabaseLive',
+    connectionString=r'Data Source=localhost\SQL2022;Initial Catalog='+catalog+';Cube=Model',isMultiDimentional=False))
 write(report/'definition.pbir',dict(version='4.0',datasetReference=dict(byPath=dict(path='../Atlas.SemanticModel'))))
 write(definition/'version.json',dict(version='2.0.0'),'versionMetadata/1.0.0')
 write(res/'Glass.json',theme)
 items=[dict(name='Glass.json',path='Glass.json',type='CustomTheme')]
 ver=dict(visual='1.8.91',report='2.0.91',page='1.3.91')
-ids=[f'cd{i:018d}' for i in range(3)]
+ids=[f'cd{i:018d}' for i in range(len(tabs) if kind else 3)]
 write(definition/'pages/pages.json',dict(pageOrder=ids,activePageName=ids[0]),'pagesMetadata/1.0.0')
 def field(k):
     t,c=k.split('.') if '.' in k else ('Sales',k)
@@ -47,9 +71,9 @@ labels={'Now Revenue':'فروش خالص','Now Earnings':'سود ناخالص','
 def projection(k):
     title=k.split('.')[-1]
     return dict(field=field(k),queryRef=ref(k),nativeQueryRef=title,active=True,
-                displayName=labels.get(title,title) if fa else title.replace('Series ','').replace('MonthKey','Month').replace('Millions ',''))
+                displayName=cat.label({'Glass six Sales Focus':'Net Sales','Glass six Profit Focus':'Gross Profit'}.get(k,k),fa) if kind else labels.get(title,title) if fa else title.replace('Series ','').replace('MonthKey','Month').replace('Millions ',''))
 seq=0
-def visual(typ,x,y,w,h,roles,opts,order=None,tip='',extra=None,group=None):
+def visual(typ,x,y,w,h,roles,opts,order=None,tip='',extra=None,group=None,descending=None):
     global seq
     seq+=1
     key=f'{seq:020x}'
@@ -60,7 +84,7 @@ def visual(typ,x,y,w,h,roles,opts,order=None,tip='',extra=None,group=None):
     obj=dict(visualType=typ,objects=opts,visualContainerObjects=area,drillFilterOtherVisuals=True)
     if roles:
         q=dict(queryState={role:dict(projections=[projection(k) for k in cols]) for role,cols in roles.items()})
-        if order:q['sortDefinition']=dict(sort=[dict(field=field(order),direction='Descending' if typ=='tableEx' else 'Ascending')])
+        if order:q['sortDefinition']=dict(sort=[dict(field=field(order),direction='Descending' if (typ=='tableEx' if descending is None else descending) else 'Ascending')])
         obj['query']=q
     if group:obj['syncGroup']=dict(groupName=group,fieldChanges=True,filterChanges=True)
     write(page/'visuals'/key/'visual.json',dict(name=key,position=dict(x=x,y=y,width=w,height=h,z=seq*1000,tabOrder=seq*1000),visual=obj),'visualContainer/2.1.0')
@@ -86,15 +110,77 @@ def nav(j):
     opts=dict(shape=prop(tileShape=s('rectangle')),fill=off,outline=off,icon=off,text=off)
     visual('actionButton',1214,150+56*j,208,46,None,opts,extra=extra)
 
+def premium(i):
+    filters,metrics=cat.spec(i)
+    def button(y,h,action,title,target=None):
+        link=dict(show=yes,type=s(action),tooltip=s(title))
+        if target:link['navigationSection']=s(target)
+        visual('actionButton',1214,y,208,h,None,
+               dict(shape=prop(tileShape=s('rectangle')),fill=off,outline=off,icon=off,text=off),
+               extra=dict(visualLink=prop(**link)),tip=title)
+    for j,key in enumerate(tabs):
+        if key!=i:button(131+37*j,34,'PageNavigation',titles[j],ids[j])
+    button(649,42,'ClearAllSlicers','پاک کردن فیلترها' if fa else 'Reset filters')
+    for j,k in enumerate(filters):
+        coords=(1216,598,204,44) if not j else (47+263*(j-1),47,223,42)
+        visual('slicer',*coords,dict(Values=[k]),
+               dict(data=prop(mode=s('Dropdown')),header=off,selection=prop(singleSelect=no,selectAllCheckboxEnabled=yes),
+                    items=prop(fontColor=color(white),background=color('#151F32'),textSize=num(11),fontFamily=s(font))),
+               tip=cat.label(k,fa),group='Shared '+k if metrics==cat.focus else None)
+    if not stamp and kind!='Insights':card('Glass date',1218,733,200,30,12,mint)
+    definitions={r['name']:r['expression'] for r in cat.original[catalog]+overlay(kind)}
+    for j,k in enumerate(metrics):
+        x=892-j*286
+        card('Glass FA '+k if fa else k,x+8,173,250,52,22,white,definitions[k])
+        if cat.timed(i):
+            for direction,c in [('up',green),('down',red)]:
+                if k in ['Late','Unknown']:c=red if c==green else green
+                if k in ['Prior year','Plan +5%','Unknown','Late','On time']:c=gold
+                card('Glass '+direction+' '+k,x+142,234,116,37,10,c)
+            chart(x+2,225,140,54,['Glass six '+k],[palette[j]],True)
+    card('Glass note '+str(i)+' '+lang,48,724,1015,47,12,white)
+    for (x,y,w,h,t),(typ,cols,sort,desc) in zip(cat.panels(i),views(i)):
+        bounds=(x+17,y+43,w-34,h-58)
+        if typ=='tableEx':
+            width=w-61
+            first=int(width*(.39 if i==1 else .27)) if i!=11 else 88
+            widths=[first]+[(width-first)//(len(cols)-1)]*(len(cols)-1)
+            if i==12:widths=[110,86,75,78]
+            opts=dict(columnWidth=[dict(properties=dict(value=num(size)),selector=dict(metadata=ref(c))) for c,size in zip(cols,widths)],
+                  grid=prop(rowPadding=num(4),gridVertical=no,gridHorizontal=yes,gridHorizontalColor=color('#283550')),
+                  columnHeaders=prop(fontColor=color(mint),backColor=color('#151F32'),fontFamily=s(font),fontSize=num(10),wordWrap=yes),
+                  values=prop(fontColorPrimary=color(white),fontColorSecondary=color(white),backColorPrimary=color('#121D35'),backColorSecondary=color('#151F32'),fontFamily=s(font),fontSize=num(9 if i in (1,12) else 10),wordWrap=no),total=prop(totals=no))
+            visual(typ,*bounds,dict(Values=cols[::-1] if fa else cols),opts,sort,descending=desc)
+        elif typ=='donutChart':
+            visual(typ,79,355,256,236,dict(Y=cols),dict(legend=off,labels=off,slices=prop(innerRadiusRatio=num(79)),
+                dataPoint=[dict(properties=dict(fill=color(c)),selector=dict(metadata=ref(k))) for k,c in zip(cols,[violet,'#283550'])]))
+            card('Glass FA Margin Focus' if fa else 'Margin Focus',117,443,180,51,19)
+            card('Period',133,494,148,34,11,muted)
+        else:
+            axis=prop(show=yes,showAxisTitle=no,labelColor=color(muted),fontSize=num(10),gridlineColor=color('#283550'))
+            colors=[mint,red] if i==10 and typ!='lineChart' else palette
+            opts=dict(general=prop(responsive=no),categoryAxis=axis,valueAxis=axis,
+                legend=prop(show=yes,labelColor=color(white),showTitle=no,fontSize=num(10),position=s('Top')) if len(cols)>2 else off,
+                labels=off,lineStyles=prop(strokeWidth=num(3),showMarker=yes if i in (0,12,14) else no,markerSize=num(5)),
+                dataPoint=[dict(properties=dict(fill=color(c)),selector=dict(metadata=ref(k))) for k,c in zip(cols[1:],colors)])
+            visual(typ,*bounds,dict(Category=cols[:1],Y=cols[1:]),opts,sort,descending=desc)
+
 titles=['نمای مدیریتی','رشد فروش','جدول ماهانه'] if fa else ['Overview','Sales growth','Monthly detail']
 for tab,key in enumerate(ids):
     page=definition/'pages'/key
     name=f'{lang}-{tab}.png'
-    shutil.copyfile(root/'glass-art'/name,res/name)
+    if kind:
+        i=tabs[tab]
+        titles=[cat.titles[t][0 if fa else 1] for t in tabs]
+        render(fa,i,res/name,(kind,stamp))
+    else:shutil.copyfile(root/'glass-art'/name,res/name)
     items.append(dict(name=name,path=name,type='Image'))
     image=dict(name=s(name),url=dict(expr=dict(ResourcePackageItem=dict(PackageName='RegisteredResources',PackageType=1,ItemName=name))),scaling=s('Fit'))
     write(page/'page.json',dict(name=key,displayName=titles[tab],width=1440,height=810,displayOption='FitToPage',
           objects=dict(background=prop(color=color('#080F20'),transparency=num(0),image=dict(image=image)))),'page/2.0.0')
+    if kind:
+        premium(i)
+        continue
     for j in range(3):
         if j!=tab:nav(j)
     visual('actionButton',1218,631,200,45,None,
