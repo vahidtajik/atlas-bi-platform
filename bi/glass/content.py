@@ -10,6 +10,6 @@ def views(i):
         return [plot(dim,series,dim!=month),table(detail,rank)]
     if i==10:return [('clusteredColumnChart',[month,'Glass gain','Glass loss'],month,False),plot(month,['Margin','Scenario Target'])]
     if i==11:return [table(columns,month)]
-    if i==12:return [plot('Sales.PeriodName',['Actual sales','Forecast','Prior year baseline']),table(['Comparison.Method','Validation MAE','Test MAE','Test WAPE'],'Validation MAE',False)]
+    if i==12:return [plot('Sales.PeriodName',['Actual sales','Forecast','Prior year baseline']),table(['Comparison.Method','Validation MAE','Test MAE','Test WAPE'],'Validation MAE',False),table(['Sales.PeriodName','Forecast'],'Sales.PeriodName')]
     if i==13:return [plot('Cohorts.Segment',['Annual sales'],True),plot('Pareto.Band',['Cumulative share']),table(['Cohorts.Segment','Buyers','Annual sales','Median days','Median invoices'],'Annual sales')]
     return [plot('Gaps.TestMonth',['Observed gap','Estimated gap']),table(['Gaps.TestMonth','Observed gap','Estimated gap'],'Gaps.TestMonth',False)]

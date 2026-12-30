@@ -23,6 +23,13 @@ else:
     edition='Glass-'+lang
     catalog='AtlasGlassPreview'
 base=root/edition
+if kind and base.exists():
+    # Keep local edits, caches and any old visual IDs out of the new build.
+    from datetime import datetime
+    if base.resolve().parent!=root.resolve() or base.is_symlink():raise ValueError(base)
+    archive=root/'glass-backups'/datetime.now().strftime('%Y%m%d-%H%M%S-%f')
+    archive.mkdir(parents=True)
+    base.rename(archive/edition)
 report=base/'Atlas.Report'
 sm=base/'Atlas.SemanticModel'
 definition=report/'definition'
@@ -145,11 +152,11 @@ def premium(i):
             width=w-61
             first=int(width*(.39 if i==1 else .27)) if i!=11 else 88
             widths=[first]+[(width-first)//(len(cols)-1)]*(len(cols)-1)
-            if i==12:widths=[110,86,75,78]
+            if i==12:widths=[110,86,75,78] if len(cols)==4 else [160,185]
             opts=dict(columnWidth=[dict(properties=dict(value=num(size)),selector=dict(metadata=ref(c))) for c,size in zip(cols,widths)],
-                  grid=prop(rowPadding=num(4),gridVertical=no,gridHorizontal=yes,gridHorizontalColor=color('#283550')),
+                  grid=prop(rowPadding=num(2 if i==12 else 4),gridVertical=no,gridHorizontal=yes,gridHorizontalColor=color('#283550')),
                   columnHeaders=prop(fontColor=color(mint),backColor=color('#151F32'),fontFamily=s(font),fontSize=num(10),wordWrap=yes),
-                  values=prop(fontColorPrimary=color(white),fontColorSecondary=color(white),backColorPrimary=color('#121D35'),backColorSecondary=color('#151F32'),fontFamily=s(font),fontSize=num(9 if i in (1,12) else 10),wordWrap=no),total=prop(totals=no))
+                  values=prop(fontColorPrimary=color(white),fontColorSecondary=color(white),backColorPrimary=color('#121D35'),backColorSecondary=color('#151F32'),fontFamily=s(font),fontSize=num(9 if i in (1,2,3,4,5,7,12) else 10),wordWrap=no),total=prop(totals=no))
             visual(typ,*bounds,dict(Values=cols[::-1] if fa else cols),opts,sort,descending=desc)
         elif typ=='donutChart':
             visual(typ,79,355,256,236,dict(Y=cols),dict(legend=off,labels=off,slices=prop(innerRadiusRatio=num(79)),
@@ -159,7 +166,11 @@ def premium(i):
         else:
             axis=prop(show=yes,showAxisTitle=no,labelColor=color(muted),fontSize=num(10),gridlineColor=color('#283550'))
             colors=[mint,red] if i==10 and typ!='lineChart' else palette
-            opts=dict(general=prop(responsive=no),categoryAxis=axis,valueAxis=axis,
+            cat_axis=axis
+            if i==10:
+                cat_axis=prop(show=yes,showAxisTitle=no,labelColor=color(muted),fontSize=num(9),
+                              minimumCategoryWidth=num(9),minCategoryWidth=num(9),maxMarginFactor=num(40))
+            opts=dict(general=prop(responsive=no),categoryAxis=cat_axis,valueAxis=axis,
                 legend=prop(show=yes,labelColor=color(white),showTitle=no,fontSize=num(10),position=s('Top')) if len(cols)>2 else off,
                 labels=off,lineStyles=prop(strokeWidth=num(3),showMarker=yes if i in (0,12,14) else no,markerSize=num(5)),
                 dataPoint=[dict(properties=dict(fill=color(c)),selector=dict(metadata=ref(k))) for k,c in zip(cols[1:],colors)])

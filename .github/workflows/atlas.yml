@@ -12,6 +12,7 @@ jobs:
           persist-credentials: false
       - run: node --test tests/bi-001.test.cjs
       - run: python3 tests/ops.py
+      - run: python3 tests/glass.py
   warehouse:
     runs-on: ubuntu-latest
     timeout-minutes: 15

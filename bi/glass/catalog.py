@@ -51,7 +51,11 @@ def panels(i):
         10:(('رشد ماهانه فروش','Monthly sales growth'),('حاشیه سود و هدف فرضی','Margin and scenario target'))}[i]
         return [(604,304,554,361,t),(34,304,554,361,u)]
     if i==11:return [(34,304,1124,361,('عملکرد به تفکیک ماه','Monthly performance'))]
-    if i==12:return [(460,304,698,361,('فروش و برآورد مدل','Outlook and backtest')),(34,304,410,361,('ارزیابی مدل‌ها','Model comparison'))]
+    if i==12:return [(460,304,698,361,('فروش و برآورد مدل','Outlook and backtest')),
+                     (34,304,410,194,('ارزیابی مدل‌ها','Model comparison')),
+                     (34,508,410,157,('پیش‌بینی ماهانه','Monthly forecast'))]
+    if i in (2,3,4,5,7):
+        return [(766,304,392,361,titles[i]),(34,304,716,361,('جزئیات انتخاب','Selection detail'))]
     if i==13:return [(604,304,554,180,('فروش گروه‌ها','Sales by cohort')),(34,304,554,180,('سهم تجمعی فروش','Cumulative share')),(34,496,1124,169,('گروه‌های رفتاری','RFM profiles'))]
     if i==14:return [(504,304,654,361,('نرخ واقعی و برآوردی','Observed vs estimated gap')),(34,304,454,361,('آزمون ماهانه','Holdout by month'))]
     return [(34,304,1124,180,titles[i]),(34,496,1124,169,('جزئیات انتخاب','Selection detail'))]
